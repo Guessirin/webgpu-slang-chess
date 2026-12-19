@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Slang + WebGPU HTML Example</title>
+  <style>
+    body { margin: 0; background: #111; display: grid; place-items: center; height: 100vh; }
+    canvas { width: 512px; height: 512px; border: 1px solid #333; }
+  </style>
+</head>
+<body>
+  <canvas id="gpu-canvas" width="512" height="512"></canvas>
+
+  <script type="module">
+    async function init() {
+      if (!navigator.gpu) {
+        document.body.innerHTML = "<p style='color:white'>WebGPU is not supported in this browser.</p>";
+        return;
+      }
+
+      const adapter = await navigator.gpu.requestAdapter();
+      const device = await adapter.requestDevice();
+
+      const canvas = document.getElementById("gpu-canvas");
+      const context = canvas.getContext("webgpu");
+      const format = navigator.gpu.getPreferredCanvasFormat();
+      context.configure({ device, format });
+
+      // Load the WGSL files compiled from Slang
+      const [vertCode, fragCode] = await Promise.all([
+        fetch("triangle.vert.wgsl").then(r => r.text()),
+        fetch("triangle.frag.wgsl").then(r => r.text())
+      ]);
+
+      const pipeline = device.createRenderPipeline({
+        layout: "auto",
+        vertex: {
+          module: device.createShaderModule({ code: vertCode }),
+          entryPoint: "vertexMain"
+        },
+        fragment: {
+          module: device.createShaderModule({ code: fragCode }),
+          entryPoint: "fragmentMain",
+          targets: [{ format }]
+        },
+        primitive: { topology: "triangle-list" }
+      });
+
+      const encoder = device.createCommandEncoder();
+      const pass = encoder.beginRenderPass({
+        colorAttachments: [{
+          view: context.getCurrentTexture().createView(),
+          clearValue: { r: 0.05, g: 0.05, b: 0.05, a: 1.0 },
+          loadOp: "clear",
+          storeOp: "store"
+        }]
+      });
+
+      pass.setPipeline(pipeline);
+      pass.draw(3);
+      pass.end();
+
+      device.queue.submit([encoder.finish()]);
+    }
+
+    init();
+  </script>
+</body>
+</html>
