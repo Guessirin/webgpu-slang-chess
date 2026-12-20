@@ -1,2 +1,0 @@
-slangc triangle.slang -target wgsl -entry vertexMain -stage vertex -o triangle.vert.wgsl
-slangc triangle.slang -target wgsl -entry fragmentMain -stage fragment -o triangle.frag.wgsl
