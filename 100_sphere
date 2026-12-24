@@ -1,0 +1,38 @@
+struct VertexOutput
+{
+    float4 position : SV_Position;
+    float2 uv : TEXCOORD0;
+};
+
+// Fullscreen triangle (no vertex buffer required)
+[shader("vertex")]
+VertexOutput vertexMain(uint vertexID : SV_VertexID)
+{
+    VertexOutput output;
+    float2 pos = float2((vertexID << 1) & 2, vertexID & 2);
+    output.position = float4(pos * 2.0 - 1.0, 0.0, 1.0);
+    output.uv = pos * 2.0 - 1.0;
+    return output;
+}
+
+[shader("fragment")]
+float4 fragmentMain(VertexOutput input) : SV_Target
+{
+    float2 uv = input.uv;
+    float r2 = dot(uv, uv);
+
+    // Discard pixels outside the unit circle
+    if (r2 > 1.0)
+        return float4(0.05, 0.05, 0.08, 1.0);
+
+    // Reconstruct sphere surface normal
+    float z = sqrt(1.0 - r2);
+    float3 normal = float3(uv.x, uv.y, z);
+    float3 lightDir = normalize(float3(0.6, 0.8, 1.0));
+
+    float3 sphereColor = float3(0.95, 0.35, 0.25); // Coral red
+    float diffuse = max(dot(normal, lightDir), 0.0);
+    float3 color = sphereColor * (diffuse + 0.15);
+
+    return float4(color, 1.0);
+}
