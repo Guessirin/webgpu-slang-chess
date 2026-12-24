@@ -1,0 +1,2 @@
+slangc sphere.slang -target wgsl -stage vertex -entry vertexMain -o sphere.vert.wgsl
+slangc sphere.slang -target wgsl -stage fragment -entry fragmentMain -o sphere.frag.wgsl
